@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ID Card Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #eef1f5;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 40px;
+    padding: 40px 20px;
+    margin: 0;
+  }
+
+  /* ---------- Form ---------- */
+  .form-panel {
+    background: #fff;
+    padding: 24px 28px;
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+    width: 320px;
+  }
+  .form-panel h2 { margin-top: 0; font-size: 20px; color: #222; }
+  .counter { font-size: 13px; color: #666; margin: 0 0 12px; }
+  .form-panel label {
+    display: block;
+    margin: 14px 0 6px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #555;
+  }
+  .form-panel input {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  .form-panel button {
+    margin-top: 20px;
+    width: 100%;
+    padding: 11px;
+    border: none;
+    border-radius: 6px;
+    background: #2d6cdf;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .form-panel button:hover { background: #1f57bd; }
+  .form-panel button.secondary {
+    background: #22b573;
+    margin-top: 10px;
+  }
+  .form-panel button.secondary:hover { background: #1a9660; }
+
+  /* ---------- ID Card ---------- */
+  #cardWrapper { text-align: center; }
+  .id-card {
+    width: 340px;
+    height: 210px;
+    background: linear-gradient(135deg, #2d6cdf, #1a3f8f);
+    border-radius: 14px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+  }
+  .id-card .header {
+    padding: 14px 16px 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .id-card .header .org { font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+  .id-card .header .type { font-size: 10px; opacity: 0.8; }
+  .id-card .body {
+    display: flex;
+    padding: 0 16px;
+    gap: 14px;
+    align-items: center;
+  }
+  .id-card .photo {
+    width: 78px;
+    height: 92px;
+    background: #ddd;
+    border-radius: 8px;
+    overflow: hidden;
+    flex-shrink: 0;
+    border: 2px solid rgba(255,255,255,0.6);
+  }
+  .id-card .photo img { width: 100%; height: 100%; object-fit: cover; }
+  .id-card .info { flex: 1; }
+  .id-card .info .name { font-size: 17px; font-weight: 700; margin: 0 0 4px; }
+  .id-card .info .idnum { font-size: 13px; opacity: 0.9; margin: 0; }
+  .id-card .info .idnum span { font-weight: 600; }
+  .id-card .qr {
+    position: absolute;
+    bottom: 12px;
+    right: 14px;
+    background: #fff;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .id-card .qr img { display: block; width: 60px; height: 60px; }
+  .id-card .footer {
+    position: absolute;
+    bottom: 12px;
+    left: 16px;
+    font-size: 9px;
+    opacity: 0.7;
+  }
+
+  .hint { font-size: 12px; color: #888; margin-top: 12px; }
+  .status { font-size: 12px; margin-top: 10px; min-height: 14px; }
+  .status.ok { color: #22b573; }
+  .status.error { color: #d9534f; }
+  .search-result {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+  .search-result .found { color: #22b573; font-weight: 600; }
+  .search-result .not-found { color: #d9534f; font-weight: 600; }
+  .search-result ul {
+    list-style: none;
+    padding: 0;
+    margin: 8px 0 0;
+  }
+  .search-result li {
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+    color: #444;
+  }
+  .user-list { max-height: 180px; overflow-y: auto; }
+  .user-list .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid #eee;
+    font-size: 13px;
+    color: #444;
+  }
+  .user-list .row button {
+    width: auto;
+    margin: 0;
+    padding: 3px 8px;
+    font-size: 11px;
+    background: #d9534f;
+  }
+  .user-list .row button:hover { background: #c9302c; }
+  .user-list .empty { font-size: 13px; color: #999; }
+</style>
+</head>
+<body>
+
+<div class="form-panel">
+  <h2>Create ID Card</h2>
+  <p class="counter">Registered users: <span id="userCount">-</span></p>
+
+  <label>Full name</label>
+  <input type="text" id="nameInput" placeholder="e.g. John Doe">
+
+  <label>ID number</label>
+  <input type="text" id="idInput" placeholder="e.g. EMP-2026-0451">
+
+  <label>Photo</label>
+  <input type="file" id="photoInput" accept="image/*">
+
+  <button onclick="generateCard()">Generate ID card</button>
+  <button class="secondary" onclick="downloadCard()">Download as image</button>
+
+  <p class="status" id="statusMsg"></p>
+  <p class="hint">Photo stays in your browser only — nothing is uploaded anywhere.</p>
+
+  <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+
+  <label>Search saved users</label>
+  <input type="text" id="searchInput" placeholder="Enter name to search">
+  <button onclick="searchUser()">Check if user exists</button>
+  <div id="searchResult" class="search-result"></div>
+
+  <hr style="margin: 20px 0; border: none; border-top: 1px solid #eee;">
+
+  <label>Registered users</label>
+  <div id="userList" class="user-list"></div>
+</div>
+
+<div id="cardWrapper">
+  <div class="id-card" id="idCard">
+    <div class="header">
+      <div class="org">MY ORGANIZATION</div>
+      <div class="type">OFFICIAL ID CARD</div>
+    </div>
+    <div class="body">
+      <div class="photo"><img id="photoPreview" src="" alt=""></div>
+      <div class="info">
+        <p class="name" id="namePreview">Full Name</p>
+        <p class="idnum">ID: <span id="idPreview">-----</span></p>
+      </div>
+    </div>
+    <div class="qr" id="qrBox"></div>
+    <div class="footer">Valid for identification purposes</div>
+  </div>
+</div>
+
+<script>
+let qrcode = new QRCode(document.getElementById("qrBox"), {
+  text: " ",
+  width: 60,
+  height: 60,
+  colorDark: "#000000",
+  colorLight: "#ffffff"
+});
+
+document.getElementById('photoInput').addEventListener('change', function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (evt) {
+    document.getElementById('photoPreview').src = evt.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function generateCard() {
+  const name = document.getElementById('nameInput').value.trim() || 'Full Name';
+  const id = document.getElementById('idInput').value.trim() || '-----';
+
+  document.getElementById('namePreview').textContent = name;
+  document.getElementById('idPreview').textContent = id;
+
+  document.getElementById('qrBox').innerHTML = '';
+  qrcode = new QRCode(document.getElementById("qrBox"), {
+    text: `Name: ${name}\nID: ${id}`,
+    width: 60,
+    height: 60,
+    colorDark: "#000000",
+    colorLight: "#ffffff"
+  });
+
+  saveNameToServer(name, id);
+}
+
+function loadUserList() {
+  fetch('/users')
+    .then(res => res.json())
+    .then(users => {
+      const listEl = document.getElementById('userList');
+
+      if (!users.length) {
+        listEl.innerHTML = '<p class="empty">No users registered yet.</p>';
+        return;
+      }
+
+      let html = '';
+      users.forEach(user => {
+        html += '<div class="row"><span>' + user.name +
+          (user.id_number ? ' (' + user.id_number + ')' : '') +
+          '</span><button onclick="deleteUser(' + user.id + ')">Delete</button></div>';
+      });
+      listEl.innerHTML = html;
+    })
+    .catch(() => {
+      document.getElementById('userList').innerHTML = '<p class="empty">Could not load users.</p>';
+    });
+}
+
+function deleteUser(userId) {
+  fetch('/delete_user/' + userId, { method: 'DELETE' })
+    .then(res => res.json())
+    .then(() => {
+      loadUserList();
+      updateUserCount();
+    });
+}
+
+function updateUserCount() {
+  fetch('/registered_count')
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('userCount').textContent = data.count;
+    })
+    .catch(() => {
+      document.getElementById('userCount').textContent = '?';
+    });
+}
+
+updateUserCount();
+loadUserList();
+
+function saveNameToServer(name, id) {
+  const statusEl = document.getElementById('statusMsg');
+  fetch('/save_name', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, id_number: id })
+  })
+    .then(res => res.json())
+    .then(data => {
+      statusEl.textContent = data.message;
+      statusEl.className = 'status ' + (data.status === 'ok' ? 'ok' : 'error');
+      if (data.status === 'ok') {
+        updateUserCount();
+        loadUserList();
+      }
+    })
+    .catch(() => {
+      statusEl.textContent = 'Could not reach the server.';
+      statusEl.className = 'status error';
+    });
+}
+
+function searchUser() {
+  const name = document.getElementById('searchInput').value.trim();
+  const resultEl = document.getElementById('searchResult');
+
+  if (!name) {
+    resultEl.innerHTML = '<span class="not-found">Enter a name to search.</span>';
+    return;
+  }
+
+  fetch('/search_user?name=' + encodeURIComponent(name))
+    .then(res => res.json())
+    .then(data => {
+      if (data.status !== 'ok') {
+        resultEl.innerHTML = '<span class="not-found">' + data.message + '</span>';
+        return;
+      }
+
+      if (!data.exists) {
+        resultEl.innerHTML = '<span class="not-found">No user found matching "' + name + '".</span>';
+        return;
+      }
+
+      let html = '<span class="found">' + data.count + ' match(es) found:</span><ul>';
+      data.matches.forEach(user => {
+        html += '<li>' + user.name + (user.id_number ? ' — ID: ' + user.id_number : '') + '</li>';
+      });
+      html += '</ul>';
+      resultEl.innerHTML = html;
+    })
+    .catch(() => {
+      resultEl.innerHTML = '<span class="not-found">Could not reach the server.</span>';
+    });
+}
+
+function downloadCard() {
+  const card = document.getElementById('idCard');
+  html2canvas(card, { scale: 3, backgroundColor: null }).then(canvas => {
+    const link = document.createElement('a');
+    const name = document.getElementById('nameInput').value.trim() || 'id-card';
+    link.download = name.replace(/\s+/g, '_') + '_id_card.png';
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  });
+}
+</script>
+
+</body>
+</html>
