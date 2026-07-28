@@ -301,6 +301,39 @@
       text-transform: uppercase;
     }
 
+    .id-card header .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .id-card figure.logo {
+      width: 26px;
+      height: 26px;
+      margin: 0;
+      flex-shrink: 0;
+      border-radius: 6px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .id-card figure.logo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .id-card figure.logo svg {
+      width: 16px;
+      height: 16px;
+      stroke: #60a5fa;
+    }
+
     .id-card header .type {
       font-size: 9px;
       font-weight: 600;
@@ -415,6 +448,11 @@
           <label for="photoInput">Photo</label>
           <input type="file" id="photoInput" accept="image/*">
         </div>
+
+        <div class="form-group">
+          <label for="logoInput">Organization logo (top-left icon)</label>
+          <input type="file" id="logoInput" accept="image/*">
+        </div>
       </fieldset>
 
       <div class="button-group">
@@ -451,7 +489,20 @@
   <main class="card-preview-wrapper" id="cardWrapper">
     <article class="id-card" id="idCard">
       <header>
-        <span class="org">MY ORGANIZATION</span>
+        <div class="brand">
+          <figure class="logo" id="logoBox" title="Click to upload a logo">
+            <svg id="logoPlaceholder" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21V7a1 1 0 0 1 1-1h4V3a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3h4a1 1 0 0 1 1 1v14"></path>
+              <path d="M9 21v-4h6v4"></path>
+              <path d="M9 9h1"></path>
+              <path d="M14 9h1"></path>
+              <path d="M9 13h1"></path>
+              <path d="M14 13h1"></path>
+            </svg>
+            <img id="logoPreview" src="" alt="Organization logo" style="display:none;">
+          </figure>
+          <span class="org">MY ORGANIZATION</span>
+        </div>
         <span class="type">OFFICIAL ID CARD</span>
       </header>
       
@@ -492,6 +543,24 @@ document.getElementById('photoInput').addEventListener('change', function (e) {
     document.getElementById('photoPreview').src = evt.target.result;
   };
   reader.readAsDataURL(file);
+});
+
+document.getElementById('logoInput').addEventListener('change', function (e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function (evt) {
+    const logoPreview = document.getElementById('logoPreview');
+    logoPreview.src = evt.target.result;
+    logoPreview.style.display = 'block';
+    document.getElementById('logoPlaceholder').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+
+// Let clicking the icon on the card itself open the file picker too
+document.getElementById('logoBox').addEventListener('click', function () {
+  document.getElementById('logoInput').click();
 });
 
 function generateCard() {
@@ -627,6 +696,5 @@ function downloadCard() {
   });
 }
 </script>
-
 </body>
 </html>

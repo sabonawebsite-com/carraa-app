@@ -1,0 +1,26 @@
+[
+  {
+    "employee_id": "EMP-2026-0451",
+    "name": "John Doe",
+    "department": "Engineering",
+    "photo": "john_doe.jpg"
+  },
+  {
+    "employee_id": "EMP-2026-0452",
+    "name": "Jane Smith",
+    "department": "Marketing",
+    "photo": "jane_smith.jpg"
+  },
+  {
+    "employee_id": "EMP-2026-0453",
+    "name": "Michael Johnson",
+    "department": "Finance",
+    "photo": "michael_johnson.jpg"
+  },
+  {
+    "employee_id": "EMP-2026-0454",
+    "name": "Sara Lemma",
+    "department": "Human Resources",
+    "photo": "sara_lemma.jpg"
+  }
+]
